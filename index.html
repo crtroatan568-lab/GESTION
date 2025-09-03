@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gestión de Clientes Especiales</title>
+<style>
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    margin: 0;
+    padding: 0;
+    background: #f0f2f5;
+  }
+
+  header {
+    background: #4b6cb7;
+    color: white;
+    padding: 20px;
+    text-align: center;
+    font-size: 1.8em;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+  }
+
+  main {
+    padding: 20px;
+    max-width: 1200px;
+    margin: auto;
+  }
+
+  .cards {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    flex: 1;
+    min-width: 200px;
+    background: white;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    transition: 0.3s;
+  }
+
+  .card h2 {
+    margin: 0;
+    font-size: 2em;
+    color: #3949ab;
+  }
+
+  .card p {
+    margin: 5px 0 0;
+    color: #555;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    background: white;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+  }
+
+  th, td {
+    padding: 12px 15px;
+    text-align: center;
+  }
+
+  th {
+    background: #3949ab;
+    color: white;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+  }
+
+  tr:hover:not(.gestionado) {
+    background: #f1f1f1;
+  }
+
+  tr.gestionado {
+    background-color: #c8e6c9 !important;
+    text-decoration: line-through;
+  }
+
+  button {
+    padding: 8px 14px;
+    background: #43a047;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: 0.3s;
+  }
+
+  button:hover:not(:disabled) {
+    background: #388e3c;
+  }
+
+  button:disabled {
+    background: gray;
+    cursor: not-allowed;
+  }
+
+  .table-container {
+    overflow-x: auto;
+  }
+
+</style>
+</head>
+<body>
+
+<header>Gestión de Clientes Especiales Curacao</header>
+
+<main>
+  <div class="cards">
+    <div class="card">
+      <h2 id="totalClientes">0</h2>
+      <p>Total Clientes</p>
+    </div>
+    <div class="card">
+      <h2 id="gestionadosHoy">0</h2>
+      <p>Gestionados Hoy</p>
+    </div>
+    <div class="card">
+      <h2 id="pendientes">0</h2>
+      <p>Pendientes</p>
+    </div>
+  </div>
+
+  <div class="table-container">
+    <table id="clientesTable">
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Nombre</th>
+          <th>Apellidos</th>
+          <th>Teléfono</th>
+          <th>Tienda</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </div>
+</main>
+
+<script>
+const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRnLNqq5vEQ5o0QhUIyywnvarUCMkVPA-n2B6ZConXYgL5hUuEvhj6J0Ejp430PK7NCzYGopGaJOw0Y/pub?output=csv";
+
+function getMensaje(nombre){
+  return `Hola 😇 ${nombre},
+Le saluda Miguel de Curacao Roatán. Usted es parte de nuestros CLIENTES ESPECIALES 💎 y queremos invitarle a unirse a nuestro grupo exclusivo de promociones en WhatsApp 📲.
+
+¡Descubra ofertas únicas solo para usted y aproveche descuentos increíbles! 🎁🔥
+
+👉 Únase aquí: https://chat.whatsapp.com/GxyudGf4OZ8ET6PilXjVCj
+
+Será un placer atenderle,
+Att. Miguel Romero`;
+}
+
+// Inicializar storage diario
+const today = new Date().toISOString().slice(0,10);
+let storageData = JSON.parse(localStorage.getItem("gestionadosHoy") || "{}");
+if(storageData.date !== today) {
+  storageData = { date: today, ids: [] };
+  localStorage.setItem("gestionadosHoy", JSON.stringify(storageData));
+}
+
+let gestionadosHoy = storageData.ids;
+const tbody = document.querySelector("#clientesTable tbody");
+
+fetch(CSV_URL)
+  .then(res => res.text())
+  .then(csvText => {
+    const lines = csvText.trim().split("\n");
+    lines.shift(); // eliminar encabezado
+    const clientes = lines.map(line => {
+      const cols = line.split(",");
+      return {
+        id: cols[6].trim(),
+        nombre: cols[3].trim(),
+        apellido: cols[2].trim(),
+        tel: cols[7].trim(),
+        tienda: cols[0].trim()
+      };
+    });
+
+    updateCards(clientes, gestionadosHoy);
+
+    clientes.forEach(cliente => {
+      if(gestionadosHoy.includes(cliente.id)) return; // no mostrar gestionados hoy
+
+      const tr = document.createElement("tr");
+      tr.innerHTML = `
+        <td>${cliente.id}</td>
+        <td>${cliente.nombre}</td>
+        <td>${cliente.apellido}</td>
+        <td>${cliente.tel}</td>
+        <td>${cliente.tienda}</td>
+        <td><button>Enviar</button></td>
+      `;
+
+      const btn = tr.querySelector("button");
+      btn.addEventListener("click", () => {
+        const mensaje = encodeURIComponent(getMensaje(cliente.nombre));
+        const url = `https://web.whatsapp.com/send?phone=504${cliente.tel}&text=${mensaje}`;
+        window.open(url, "_blank");
+
+        // Marcar como gestionado hoy
+        gestionadosHoy.push(cliente.id);
+        storageData.ids = gestionadosHoy;
+        localStorage.setItem("gestionadosHoy", JSON.stringify(storageData));
+
+        // Remover fila
+        tr.remove();
+        updateCards(clientes, gestionadosHoy);
+      });
+
+      tbody.appendChild(tr);
+    });
+  })
+  .catch(err => console.error("Error cargando CSV:", err));
+
+function updateCards(clientes, gestionadosHoy) {
+  const total = clientes.length;
+  const gestionados = gestionadosHoy.length;
+  const pendientes = total - gestionados;
+  document.getElementById("totalClientes").textContent = total;
+  document.getElementById("gestionadosHoy").textContent = gestionados;
+  document.getElementById("pendientes").textContent = pendientes;
+}
+</script>
+
+</body>
+</html>
