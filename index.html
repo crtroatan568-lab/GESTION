@@ -3,133 +3,223 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Gestión de Clientes Especiales</title>
+<title>Gestión Clientes Curacao</title>
 <style>
   body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    font-family: Arial, sans-serif;
+    background: #f4f6f9;
     margin: 0;
     padding: 0;
-    background: #f0f2f5;
   }
-
   header {
-    background: #4b6cb7;
+    background: #1a237e;
     color: white;
-    padding: 20px;
+    padding: 15px;
     text-align: center;
-    font-size: 1.8em;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+    position: sticky;
+    top: 0;
+    z-index: 1000;
   }
-
-  main {
-    padding: 20px;
-    max-width: 1200px;
-    margin: auto;
-  }
-
-  textarea {
-    width: 100%;
-    min-height: 120px;
-    padding: 10px;
-    font-size: 1em;
-    border-radius: 8px;
-    border: 1px solid #ccc;
-    resize: vertical;
-    margin-bottom: 20px;
-  }
-
   .cards {
     display: flex;
-    gap: 20px;
+    gap: 15px;
+    justify-content: center;
+    margin: 15px;
     flex-wrap: wrap;
-    margin-bottom: 20px;
   }
-
   .card {
+    background: white;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.2);
+    text-align: center;
     flex: 1;
     min-width: 200px;
+  }
+  .filters {
+    background: #fff;
+    padding: 10px;
+    margin: 0 15px 15px;
+    border-radius: 8px;
+    box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    display: flex;
+    gap: 15px;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 80px;
+    z-index: 999;
+  }
+  .filters button, .filters input {
+    padding: 8px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+  }
+  .table-container {
+    margin: 15px;
     background: white;
-    padding: 20px;
     border-radius: 10px;
-    text-align: center;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.1);
-    transition: 0.3s;
+    box-shadow: 0 3px 8px rgba(0,0,0,0.1);
+    overflow: auto;
+    max-height: 60vh;
   }
-
-  .card h2 {
-    margin: 0;
-    font-size: 2em;
-    color: #3949ab;
-  }
-
-  .card p {
-    margin: 5px 0 0;
-    color: #555;
-  }
-
   table {
     width: 100%;
     border-collapse: collapse;
-    background: white;
-    border-radius: 8px;
-    overflow: hidden;
-    box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+    position: relative;
   }
-
   th, td {
-    padding: 12px 15px;
+    padding: 12px;
+    border-bottom: 1px solid #ddd;
     text-align: center;
   }
-
   th {
     background: #3949ab;
     color: white;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
+    position: sticky;
+    top: 0;
+    z-index: 2;
   }
-
-  tr:hover:not(.gestionado) {
-    background: #f1f1f1;
-  }
-
   tr.gestionado {
     background-color: #c8e6c9 !important;
     text-decoration: line-through;
   }
-
   button {
-    padding: 8px 14px;
+    padding: 6px 12px;
     background: #43a047;
     color: white;
     border: none;
     border-radius: 6px;
     cursor: pointer;
-    transition: 0.3s;
   }
-
-  button:hover:not(:disabled) {
-    background: #388e3c;
-  }
-
   button:disabled {
     background: gray;
     cursor: not-allowed;
   }
-
-  .table-container {
-    overflow-x: auto;
+  /* Fila filtros en tabla */
+  thead input {
+    width: 90%;
+    padding: 4px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
   }
-
+  /* Switch */
+  .switch {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 28px;
+  }
+  .switch input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+  }
+  .slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background-color: #ccc;
+    transition: .4s;
+    border-radius: 34px;
+  }
+  .slider:before {
+    position: absolute;
+    content: "";
+    height: 20px;
+    width: 20px;
+    left: 4px;
+    bottom: 4px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+  }
+  input:checked + .slider {
+    background-color: #43a047;
+  }
+  input:checked + .slider:before {
+    transform: translateX(22px);
+  }
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    justify-content: center;
+    align-items: center;
+    z-index: 2000;
+  }
+  .modal-content {
+    background: #fff;
+    padding: 20px;
+    border-radius: 12px;
+    width: 400px;
+    text-align: center;
+  }
+  .modal textarea {
+    width: 100%;
+    height: 120px;
+    padding: 10px;
+  }
 </style>
 </head>
 <body>
 
-<header>Gestión de Clientes Especiales Curacao</header>
+<header>
+  <h1>Gestión de Clientes Especiales</h1>
+</header>
 
-<main>
+<div class="cards">
+  <div class="card"><h2 id="total">0</h2><p>Total Clientes</p></div>
+  <div class="card"><h2 id="gestionados">0</h2><p>Gestionados Hoy</p></div>
+  <div class="card"><h2 id="pendientes">0</h2><p>Pendientes</p></div>
+</div>
 
-  <textarea id="mensajeArea">
-Hola 😇 {nombre},
+<div class="filters">
+  <button id="btnMensaje">Mensaje</button>
+  <label>Segundos:
+    <input type="number" id="intervalo" min="5" value="10">
+  </label>
+  <label class="switch">
+    <input type="checkbox" id="toggleAuto">
+    <span class="slider"></span>
+  </label>
+  <span id="estadoAuto">Auto-enviar OFF</span>
+</div>
+
+<div class="table-container">
+  <table id="clientesTable">
+    <thead>
+      <tr>
+        <th>ID<br><input type="text" data-col="0"></th>
+        <th>Nombres<br><input type="text" data-col="1"></th>
+        <th>Apellidos<br><input type="text" data-col="2"></th>
+        <th>Teléfono<br><input type="text" data-col="3"></th>
+        <th>Tienda<br><input type="text" data-col="4"></th>
+        <th>Acción</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<!-- Modal para mensaje -->
+<div class="modal" id="modalMensaje">
+  <div class="modal-content">
+    <h3>Editar Mensaje</h3>
+    <textarea id="mensajeTexto"></textarea>
+    <br><br>
+    <button onclick="guardarMensaje()">Guardar</button>
+    <button onclick="cerrarModal()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+const sheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRnLNqq5vEQ5o0QhUIyywnvarUCMkVPA-n2B6ZConXYgL5hUuEvhj6J0Ejp430PK7NCzYGopGaJOw0Y/pub?output=csv";
+let clientes = [];
+let mensajeBase = localStorage.getItem("mensajeBase") || 
+`Hola 😇 {NOMBRE},
 Le saluda Miguel de Curacao Roatán. Usted es parte de nuestros CLIENTES ESPECIALES 💎 y queremos invitarle a unirse a nuestro grupo exclusivo de promociones en WhatsApp 📲.
 
 ¡Descubra ofertas únicas solo para usted y aproveche descuentos increíbles! 🎁🔥
@@ -137,117 +227,114 @@ Le saluda Miguel de Curacao Roatán. Usted es parte de nuestros CLIENTES ESPECIA
 👉 Únase aquí: https://chat.whatsapp.com/GxyudGf4OZ8ET6PilXjVCj
 
 Será un placer atenderle,
-Att. Miguel Romero
-  </textarea>
+Att. Miguel Romero`;
 
-  <div class="cards">
-    <div class="card">
-      <h2 id="totalClientes">0</h2>
-      <p>Total Clientes</p>
-    </div>
-    <div class="card">
-      <h2 id="gestionadosHoy">0</h2>
-      <p>Gestionados Hoy</p>
-    </div>
-    <div class="card">
-      <h2 id="pendientes">0</h2>
-      <p>Pendientes</p>
-    </div>
-  </div>
+let autoInterval = null;
 
-  <div class="table-container">
-    <table id="clientesTable">
-      <thead>
-        <tr>
-          <th>ID</th>
-          <th>Nombre</th>
-          <th>Apellidos</th>
-          <th>Teléfono</th>
-          <th>Tienda</th>
-          <th>Acción</th>
-        </tr>
-      </thead>
-      <tbody></tbody>
-    </table>
-  </div>
-
-</main>
-
-<script>
-const CSV_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRnLNqq5vEQ5o0QhUIyywnvarUCMkVPA-n2B6ZConXYgL5hUuEvhj6J0Ejp430PK7NCzYGopGaJOw0Y/pub?output=csv";
-
-// Inicializar storage diario
-const today = new Date().toISOString().slice(0,10);
-let storageData = JSON.parse(localStorage.getItem("gestionadosHoy") || "{}");
-if(storageData.date !== today) {
-  storageData = { date: today, ids: [] };
-  localStorage.setItem("gestionadosHoy", JSON.stringify(storageData));
+function abrirModal(){
+  document.getElementById("mensajeTexto").value = mensajeBase;
+  document.getElementById("modalMensaje").style.display="flex";
+}
+function cerrarModal(){
+  document.getElementById("modalMensaje").style.display="none";
+}
+function guardarMensaje(){
+  mensajeBase = document.getElementById("mensajeTexto").value;
+  localStorage.setItem("mensajeBase", mensajeBase);
+  cerrarModal();
 }
 
-let gestionadosHoy = storageData.ids;
-const tbody = document.querySelector("#clientesTable tbody");
+document.getElementById("btnMensaje").addEventListener("click", abrirModal);
 
-fetch(CSV_URL)
+fetch(sheetUrl)
   .then(res => res.text())
-  .then(csvText => {
-    const lines = csvText.trim().split("\n");
-    lines.shift(); // eliminar encabezado
-    const clientes = lines.map(line => {
-      const cols = line.split(",");
+  .then(data => {
+    const rows = data.split("\n").slice(1);
+    clientes = rows.map(r => {
+      const cols = r.split(",");
       return {
-        id: cols[6].trim(),
-        nombre: cols[3].trim(),
-        apellido: cols[2].trim(),
-        tel: cols[7].trim(),
-        tienda: cols[0].trim()
+        tienda: cols[6],
+        cadena: cols[1],
+        apellido: cols[2],
+        nombre: cols[3],
+        depto: cols[4],
+        muni: cols[5],
+        id: cols[0],
+        tel: cols[7],
+        segmento: cols[8]
       };
+    }).filter(c => c.tel);
+    renderClientes();
+  });
+
+function renderClientes(){
+  const tbody = document.querySelector("#clientesTable tbody");
+  tbody.innerHTML = "";
+  let gestionados = JSON.parse(localStorage.getItem("gestionados") || "[]");
+  let hoy = new Date().toLocaleDateString();
+  let total = clientes.length;
+  let countGestionados = gestionados.filter(g => g.fecha===hoy).length;
+
+  clientes.forEach(cliente => {
+    let ya = gestionados.some(g => g.id===cliente.id && g.fecha===hoy);
+    if(ya) return;
+
+    const tr = document.createElement("tr");
+    tr.innerHTML = `
+      <td>${cliente.id}</td>
+      <td>${cliente.nombre}</td>
+      <td>${cliente.apellido}</td>
+      <td>${cliente.tel}</td>
+      <td>${cliente.tienda}</td>
+      <td><button>Enviar</button></td>
+    `;
+    const btn = tr.querySelector("button");
+    btn.addEventListener("click", () => {
+      const texto = encodeURIComponent(
+        mensajeBase.replace("{NOMBRE}", cliente.nombre)
+      );
+      const url = `https://web.whatsapp.com/send?phone=504${cliente.tel}&text=${texto}`;
+      window.open(url, "_blank");
+
+      gestionados.push({id:cliente.id, fecha:hoy});
+      localStorage.setItem("gestionados", JSON.stringify(gestionados));
+      renderClientes();
     });
+    tbody.appendChild(tr);
+  });
 
-    updateCards(clientes, gestionadosHoy);
-
-    clientes.forEach(cliente => {
-      if(gestionadosHoy.includes(cliente.id)) return; // no mostrar gestionados hoy
-
-      const tr = document.createElement("tr");
-      tr.innerHTML = `
-        <td>${cliente.id}</td>
-        <td>${cliente.nombre}</td>
-        <td>${cliente.apellido}</td>
-        <td>${cliente.tel}</td>
-        <td>${cliente.tienda}</td>
-        <td><button>Enviar</button></td>
-      `;
-
-      const btn = tr.querySelector("button");
-      btn.addEventListener("click", () => {
-        let mensaje = document.getElementById("mensajeArea").value;
-        mensaje = mensaje.replace("{nombre}", cliente.nombre);
-        const url = `https://web.whatsapp.com/send?phone=504${cliente.tel}&text=${encodeURIComponent(mensaje)}`;
-        window.open(url, "_blank");
-
-        // Marcar como gestionado hoy
-        gestionadosHoy.push(cliente.id);
-        storageData.ids = gestionadosHoy;
-        localStorage.setItem("gestionadosHoy", JSON.stringify(storageData));
-
-        // Remover fila
-        tr.remove();
-        updateCards(clientes, gestionadosHoy);
-      });
-
-      tbody.appendChild(tr);
-    });
-  })
-  .catch(err => console.error("Error cargando CSV:", err));
-
-function updateCards(clientes, gestionadosHoy) {
-  const total = clientes.length;
-  const gestionados = gestionadosHoy.length;
-  const pendientes = total - gestionados;
-  document.getElementById("totalClientes").textContent = total;
-  document.getElementById("gestionadosHoy").textContent = gestionados;
-  document.getElementById("pendientes").textContent = pendientes;
+  document.getElementById("total").innerText = total;
+  document.getElementById("gestionados").innerText = countGestionados;
+  document.getElementById("pendientes").innerText = total - countGestionados;
 }
+
+// Auto-enviar con interruptor
+document.getElementById("toggleAuto").addEventListener("change", (e)=>{
+  if(e.target.checked){
+    let segundos = Math.max(5, parseInt(document.getElementById("intervalo").value));
+    autoInterval = setInterval(()=>{
+      let btn = document.querySelector("#clientesTable tbody button");
+      if(btn) btn.click();
+    }, segundos*1000);
+    document.getElementById("estadoAuto").innerText = "Auto-enviar ON";
+  }else{
+    clearInterval(autoInterval);
+    autoInterval = null;
+    document.getElementById("estadoAuto").innerText = "Auto-enviar OFF";
+  }
+});
+
+// Filtros por columna
+document.querySelectorAll("thead input").forEach(input=>{
+  input.addEventListener("input", ()=>{
+    const col = input.dataset.col;
+    const val = input.value.toLowerCase();
+    document.querySelectorAll("#clientesTable tbody tr").forEach(tr=>{
+      const cell = tr.children[col].innerText.toLowerCase();
+      tr.style.display = cell.includes(val) ? "" : "none";
+    });
+  });
+});
 </script>
 
 </body>
