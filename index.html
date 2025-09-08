@@ -171,6 +171,13 @@
     text-align: center;
     margin: 15px;
   }
+  /* Copy button */
+  .copy-btn {
+    cursor: pointer;
+    font-size: 16px;
+    vertical-align: middle;
+    margin-left: 5px;
+  }
 </style>
 </head>
 <body>
@@ -187,14 +194,7 @@
 
 <div class="filters">
   <button id="btnMensaje">Mensaje</button>
-  <label>Segundos:
-    <input type="number" id="intervalo" min="5" value="10">
-  </label>
-  <label class="switch">
-    <input type="checkbox" id="toggleAuto">
-    <span class="slider"></span>
-  </label>
-  <span id="estadoAuto">Auto-enviar OFF</span>
+  <button id="btnBack">Regresar</button>
 </div>
 
 <div class="table-container">
@@ -233,7 +233,7 @@ let clientes = [];
 let mensajeBase = localStorage.getItem("mensajeBase") || 
 ``;
 
-let autoInterval = null;
+let lastRemoved = null;
 
 function abrirModal(){
   document.getElementById("mensajeTexto").value = mensajeBase;
@@ -284,7 +284,7 @@ fetch(sheetUrl)
         tel: cols[7] || "",
         segmento: cols[8] || ""
       };
-    }).filter(c => c && c.tel); // Filtra filas nulas y sin teléfono
+    }).filter(c => c && c.tel);
     console.log("Clientes procesados:", clientes);
     if (clientes.length === 0) {
       showError("No se encontraron clientes con números de teléfono válidos.");
@@ -305,13 +305,13 @@ function renderClientes(){
   let total = clientes.length;
   let countGestionados = gestionados.filter(g => g.fecha === hoy).length;
 
-  clientes.forEach(cliente => {
+  clientes.forEach((cliente, index) => {
     let ya = gestionados.some(g => g.id === cliente.id && g.fecha === hoy);
     if (ya) return;
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${cliente.id}</td>
+      <td>${cliente.id}<span class="copy-btn" title="Copiar ID" onclick="copyToClipboard('${cliente.id}')">📋</span></td>
       <td>${cliente.nombre}</td>
       <td>${cliente.apellido}</td>
       <td>${cliente.tel}</td>
@@ -328,12 +328,12 @@ function renderClientes(){
       );
       const url = `https://web.whatsapp.com/send?phone=504${cliente.tel}&text=${texto}`;
       window.open(url, "_blank");
-      // No se marca como gestionado para no ocultar la fila
     });
 
     const btnQuitar = tr.querySelector("button.remove");
     btnQuitar.addEventListener("click", () => {
-      gestionados.push({ id: cliente.id, fecha: hoy });
+      lastRemoved = { id: cliente.id, fecha: hoy };
+      gestionados.push(lastRemoved);
       localStorage.setItem("gestionados", JSON.stringify(gestionados));
       renderClientes();
     });
@@ -346,19 +346,26 @@ function renderClientes(){
   document.getElementById("pendientes").innerText = total - countGestionados;
 }
 
-// Auto-enviar con interruptor
-document.getElementById("toggleAuto").addEventListener("change", (e) => {
-  if (e.target.checked) {
-    let segundos = Math.max(5, parseInt(document.getElementById("intervalo").value));
-    autoInterval = setInterval(() => {
-      let btn = document.querySelector("#clientesTable tbody button.enviar");
-      if (btn) btn.click();
-    }, segundos * 1000);
-    document.getElementById("estadoAuto").innerText = "Auto-enviar ON";
+// Función para copiar al portapapeles
+function copyToClipboard(text) {
+  navigator.clipboard.writeText(text).then(() => {
+    alert("ID copiado al portapapeles: " + text);
+  }).catch(err => {
+    console.error("Error al copiar:", err);
+    showError("Error al copiar el ID.");
+  });
+}
+
+// Botón de regresar
+document.getElementById("btnBack").addEventListener("click", () => {
+  if (lastRemoved) {
+    let gestionados = JSON.parse(localStorage.getItem("gestionados") || "[]");
+    gestionados = gestionados.filter(g => !(g.id === lastRemoved.id && g.fecha === lastRemoved.fecha));
+    localStorage.setItem("gestionados", JSON.stringify(gestionados));
+    lastRemoved = null;
+    renderClientes();
   } else {
-    clearInterval(autoInterval);
-    autoInterval = null;
-    document.getElementById("estadoAuto").innerText = "Auto-enviar OFF";
+    showError("No hay filas para restaurar.");
   }
 });
 
