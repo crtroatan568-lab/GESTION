@@ -231,7 +231,15 @@
 const sheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRnLNqq5vEQ5o0QhUIyywnvarUCMkVPA-n2B6ZConXYgL5hUuEvhj6J0Ejp430PK7NCzYGopGaJOw0Y/pub?output=csv";
 let clientes = [];
 let mensajeBase = localStorage.getItem("mensajeBase") || 
-``;
+`Hola 😇 {NOMBRE},
+Le saluda Miguel de Curacao Roatán. Usted es parte de nuestros CLIENTES ESPECIALES 💎 y queremos invitarle a unirse a nuestro grupo exclusivo de promociones en WhatsApp 📲.
+
+¡Descubra ofertas únicas solo para usted y aproveche descuentos increíbles! 🎁🔥
+
+👉 Únase aquí: https://chat.whatsapp.com/GxyudGf4OZ8ET6PilXjVCj
+
+Será un placer atenderle,
+Att. Miguel Romero`;
 
 let lastRemoved = null;
 
@@ -348,12 +356,29 @@ function renderClientes(){
 
 // Función para copiar al portapapeles
 function copyToClipboard(text) {
-  navigator.clipboard.writeText(text).then(() => {
-    alert("ID copiado al portapapeles: " + text);
-  }).catch(err => {
-    console.error("Error al copiar:", err);
-    showError("Error al copiar el ID.");
-  });
+  // Check if Clipboard API is available
+  if (navigator.clipboard && window.isSecureContext) {
+    navigator.clipboard.writeText(text).then(() => {
+     ;
+    }).catch(err => {
+      console.error("Error al copiar con Clipboard API:", err);
+      showError("Error al copiar el ID: No se pudo usar el portapapeles. Asegúrese de usar HTTPS o localhost.");
+    });
+  } else {
+    // Fallback for older browsers or non-secure contexts
+    try {
+      const textArea = document.createElement("textarea");
+      textArea.value = text;
+      document.body.appendChild(textArea);
+      textArea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textArea);
+      alert("ID copiado al portapapeles: " + text);
+    } catch (err) {
+      console.error("Error al copiar con fallback:", err);
+      showError("Error al copiar el ID: Copia no soportada en este navegador.");
+    }
+  }
 }
 
 // Botón de regresar
