@@ -91,10 +91,14 @@
     border: none;
     border-radius: 6px;
     cursor: pointer;
+    margin: 0 5px;
   }
   button:disabled {
     background: gray;
     cursor: not-allowed;
+  }
+  button.remove {
+    background: #d32f2f;
   }
   /* Fila filtros en tabla */
   thead input {
@@ -162,6 +166,11 @@
     height: 120px;
     padding: 10px;
   }
+  .error-message {
+    color: red;
+    text-align: center;
+    margin: 15px;
+  }
 </style>
 </head>
 <body>
@@ -215,19 +224,14 @@
   </div>
 </div>
 
+<!-- Mensaje de error -->
+<div id="errorMessage" class="error-message"></div>
+
 <script>
 const sheetUrl = "https://docs.google.com/spreadsheets/d/e/2PACX-1vRnLNqq5vEQ5o0QhUIyywnvarUCMkVPA-n2B6ZConXYgL5hUuEvhj6J0Ejp430PK7NCzYGopGaJOw0Y/pub?output=csv";
 let clientes = [];
 let mensajeBase = localStorage.getItem("mensajeBase") || 
-`Hola 😇 {NOMBRE},
-Le saluda Miguel de Curacao Roatán. Usted es parte de nuestros CLIENTES ESPECIALES 💎 y queremos invitarle a unirse a nuestro grupo exclusivo de promociones en WhatsApp 📲.
-
-¡Descubra ofertas únicas solo para usted y aproveche descuentos increíbles! 🎁🔥
-
-👉 Únase aquí: https://chat.whatsapp.com/GxyudGf4OZ8ET6PilXjVCj
-
-Será un placer atenderle,
-Att. Miguel Romero`;
+``;
 
 let autoInterval = null;
 
@@ -246,25 +250,51 @@ function guardarMensaje(){
 
 document.getElementById("btnMensaje").addEventListener("click", abrirModal);
 
+function showError(message) {
+  const errorDiv = document.getElementById("errorMessage");
+  errorDiv.innerText = message;
+}
+
 fetch(sheetUrl)
-  .then(res => res.text())
+  .then(res => {
+    if (!res.ok) throw new Error(`Error al cargar la hoja: ${res.status}`);
+    return res.text();
+  })
   .then(data => {
+    console.log("Datos recibidos:", data);
     const rows = data.split("\n").slice(1);
+    if (rows.length === 0) {
+      showError("No se encontraron datos en la hoja de cálculo.");
+      return;
+    }
     clientes = rows.map(r => {
       const cols = r.split(",");
+      if (cols.length < 9) {
+        console.warn("Fila incompleta:", r);
+        return null;
+      }
       return {
-        tienda: cols[6],
-        cadena: cols[1],
-        apellido: cols[2],
-        nombre: cols[3],
-        depto: cols[4],
-        muni: cols[5],
-        id: cols[0],
-        tel: cols[7],
-        segmento: cols[8]
+        tienda: cols[6] || "",
+        cadena: cols[1] || "",
+        apellido: cols[2] || "",
+        nombre: cols[3] || "",
+        depto: cols[4] || "",
+        muni: cols[5] || "",
+        id: cols[0] || "",
+        tel: cols[7] || "",
+        segmento: cols[8] || ""
       };
-    }).filter(c => c.tel);
+    }).filter(c => c && c.tel); // Filtra filas nulas y sin teléfono
+    console.log("Clientes procesados:", clientes);
+    if (clientes.length === 0) {
+      showError("No se encontraron clientes con números de teléfono válidos.");
+      return;
+    }
     renderClientes();
+  })
+  .catch(err => {
+    console.error("Error en fetch:", err);
+    showError("Error al cargar los datos: " + err.message);
   });
 
 function renderClientes(){
@@ -273,11 +303,11 @@ function renderClientes(){
   let gestionados = JSON.parse(localStorage.getItem("gestionados") || "[]");
   let hoy = new Date().toLocaleDateString();
   let total = clientes.length;
-  let countGestionados = gestionados.filter(g => g.fecha===hoy).length;
+  let countGestionados = gestionados.filter(g => g.fecha === hoy).length;
 
   clientes.forEach(cliente => {
-    let ya = gestionados.some(g => g.id===cliente.id && g.fecha===hoy);
-    if(ya) return;
+    let ya = gestionados.some(g => g.id === cliente.id && g.fecha === hoy);
+    if (ya) return;
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
@@ -286,20 +316,28 @@ function renderClientes(){
       <td>${cliente.apellido}</td>
       <td>${cliente.tel}</td>
       <td>${cliente.tienda}</td>
-      <td><button>Enviar</button></td>
+      <td>
+        <button class="enviar">Enviar</button>
+        <button class="remove">Quitar</button>
+      </td>
     `;
-    const btn = tr.querySelector("button");
-    btn.addEventListener("click", () => {
+    const btnEnviar = tr.querySelector("button.enviar");
+    btnEnviar.addEventListener("click", () => {
       const texto = encodeURIComponent(
         mensajeBase.replace("{NOMBRE}", cliente.nombre)
       );
       const url = `https://web.whatsapp.com/send?phone=504${cliente.tel}&text=${texto}`;
       window.open(url, "_blank");
+      // No se marca como gestionado para no ocultar la fila
+    });
 
-      gestionados.push({id:cliente.id, fecha:hoy});
+    const btnQuitar = tr.querySelector("button.remove");
+    btnQuitar.addEventListener("click", () => {
+      gestionados.push({ id: cliente.id, fecha: hoy });
       localStorage.setItem("gestionados", JSON.stringify(gestionados));
       renderClientes();
     });
+
     tbody.appendChild(tr);
   });
 
@@ -309,15 +347,15 @@ function renderClientes(){
 }
 
 // Auto-enviar con interruptor
-document.getElementById("toggleAuto").addEventListener("change", (e)=>{
-  if(e.target.checked){
+document.getElementById("toggleAuto").addEventListener("change", (e) => {
+  if (e.target.checked) {
     let segundos = Math.max(5, parseInt(document.getElementById("intervalo").value));
-    autoInterval = setInterval(()=>{
-      let btn = document.querySelector("#clientesTable tbody button");
-      if(btn) btn.click();
-    }, segundos*1000);
+    autoInterval = setInterval(() => {
+      let btn = document.querySelector("#clientesTable tbody button.enviar");
+      if (btn) btn.click();
+    }, segundos * 1000);
     document.getElementById("estadoAuto").innerText = "Auto-enviar ON";
-  }else{
+  } else {
     clearInterval(autoInterval);
     autoInterval = null;
     document.getElementById("estadoAuto").innerText = "Auto-enviar OFF";
@@ -325,11 +363,11 @@ document.getElementById("toggleAuto").addEventListener("change", (e)=>{
 });
 
 // Filtros por columna
-document.querySelectorAll("thead input").forEach(input=>{
-  input.addEventListener("input", ()=>{
+document.querySelectorAll("thead input").forEach(input => {
+  input.addEventListener("input", () => {
     const col = input.dataset.col;
     const val = input.value.toLowerCase();
-    document.querySelectorAll("#clientesTable tbody tr").forEach(tr=>{
+    document.querySelectorAll("#clientesTable tbody tr").forEach(tr => {
       const cell = tr.children[col].innerText.toLowerCase();
       tr.style.display = cell.includes(val) ? "" : "none";
     });
