@@ -319,7 +319,7 @@ function renderClientes(){
 
     const tr = document.createElement("tr");
     tr.innerHTML = `
-      <td>${cliente.id}<span class="copy-btn" title="Copiar ID" onclick="copyToClipboard('${cliente.id}')">📋</span></td>
+      <td>${cliente.id}<span class="copy-btn" title="Copiar ID" data-id="${cliente.id}" onclick="copyToClipboard(this, '${cliente.id}')">📋</span></td>
       <td>${cliente.nombre}</td>
       <td>${cliente.apellido}</td>
       <td>${cliente.tel}</td>
@@ -355,11 +355,14 @@ function renderClientes(){
 }
 
 // Función para copiar al portapapeles
-function copyToClipboard(text) {
+function copyToClipboard(element, text) {
   // Check if Clipboard API is available
   if (navigator.clipboard && window.isSecureContext) {
     navigator.clipboard.writeText(text).then(() => {
-     ;
+      element.innerHTML = '✔';
+      setTimeout(() => {
+        element.innerHTML = '📋';
+      }, 2000);
     }).catch(err => {
       console.error("Error al copiar con Clipboard API:", err);
       showError("Error al copiar el ID: No se pudo usar el portapapeles. Asegúrese de usar HTTPS o localhost.");
@@ -373,7 +376,10 @@ function copyToClipboard(text) {
       textArea.select();
       document.execCommand("copy");
       document.body.removeChild(textArea);
-      alert("ID copiado al portapapeles: " + text);
+      element.innerHTML = '✔';
+      setTimeout(() => {
+        element.innerHTML = '📋';
+      }, 2000);
     } catch (err) {
       console.error("Error al copiar con fallback:", err);
       showError("Error al copiar el ID: Copia no soportada en este navegador.");
